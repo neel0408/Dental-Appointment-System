@@ -1,0 +1,318 @@
+:root {
+    --primary-color: #0077B6;
+    --primary-hover: #023E8A;
+    --secondary-color: #00B4D8;
+    --accent-color: #48CAE4;
+    --light-bg: #F8FAFC;
+    --card-bg: #FFFFFF;
+    --text-dark: #1E293B;
+    --text-muted: #64748B;
+    --border-color: #E2E8F0;
+    --hero-gradient: linear-gradient(135deg, #03045E 0%, #0077B6 50%, #00B4D8 100%);
+    --card-shadow: 0 10px 30px rgba(0, 119, 182, 0.08);
+    --hover-shadow: 0 15px 35px rgba(0, 119, 182, 0.15);
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 24px;
+}
+
+[data-bs-theme="dark"] {
+    --primary-color: #00B4D8;
+    --primary-hover: #48CAE4;
+    --secondary-color: #90E0EF;
+    --light-bg: #0F172A;
+    --card-bg: #1E293B;
+    --text-dark: #F8FAFC;
+    --text-muted: #94A3B8;
+    --border-color: #334155;
+    --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    --hover-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+}
+
+body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--light-bg);
+    color: var(--text-dark);
+    line-height: 1.6;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Glassmorphism Header */
+.navbar-glass {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 119, 182, 0.1);
+    transition: all 0.3s ease;
+}
+[data-bs-theme="dark"] .navbar-glass {
+    background: rgba(15, 23, 42, 0.85);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.brand-text {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+.brand-text span {
+    color: var(--secondary-color);
+}
+
+/* Top Emergency Bar */
+.top-bar {
+    background-color: #03045E;
+    color: #E0F2FE;
+    font-size: 0.88rem;
+}
+
+/* Hero Section */
+.hero-section {
+    background: var(--hero-gradient);
+    color: white;
+    padding: 100px 0 120px;
+    position: relative;
+    overflow: hidden;
+}
+.hero-section::after {
+    content: '';
+    position: absolute;
+    bottom: -40px;
+    left: 0;
+    right: 0;
+    height: 80px;
+    background: var(--light-bg);
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.hero-badge {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(6px);
+    padding: 8px 18px;
+    border-radius: 50px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+.hero-title {
+    font-size: 3.2rem;
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+/* Card Styling */
+.custom-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.custom-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--hover-shadow);
+}
+
+/* Dental Service Cards */
+.service-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+}
+.service-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: var(--radius-sm);
+    background: rgba(0, 119, 182, 0.1);
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin-bottom: 20px;
+}
+
+/* Dentist Cards */
+.dentist-card .dentist-img-wrapper {
+    position: relative;
+    height: 260px;
+    overflow: hidden;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.dentist-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+.dentist-card:hover img {
+    transform: scale(1.06);
+}
+.rating-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(4px);
+    color: #FBBF24;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+/* Booking Wizard */
+.wizard-steps {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    margin-bottom: 35px;
+}
+.wizard-steps::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 40px;
+    right: 40px;
+    height: 3px;
+    background: var(--border-color);
+    z-index: 1;
+}
+.step-item {
+    position: relative;
+    z-index: 2;
+    background: var(--card-bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+}
+.step-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--card-bg);
+    border: 2px solid var(--border-color);
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    transition: all 0.3s ease;
+}
+.step-item.active .step-circle {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+    box-shadow: 0 0 0 5px rgba(0, 119, 182, 0.2);
+}
+.step-item.completed .step-circle {
+    background: #10B981;
+    border-color: #10B981;
+    color: white;
+}
+.step-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-top: 8px;
+    color: var(--text-muted);
+}
+.step-item.active .step-label {
+    color: var(--primary-color);
+}
+
+/* Time Slot Buttons */
+.slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 12px;
+}
+.slot-btn {
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-dark);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+.slot-btn:hover:not(.disabled) {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    background: rgba(0, 119, 182, 0.05);
+}
+.slot-btn.selected {
+    background: var(--primary-color) !important;
+    border-color: var(--primary-color) !important;
+    color: white !important;
+    box-shadow: 0 4px 12px rgba(0, 119, 182, 0.3);
+}
+.slot-btn.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: var(--light-bg);
+    text-decoration: line-through;
+}
+
+/* Dashboards */
+.dashboard-stat-card {
+    padding: 24px;
+    border-radius: var(--radius-md);
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--card-shadow);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+.stat-icon-wrapper {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+}
+
+/* Buttons */
+.btn-primary-custom {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    padding: 10px 24px;
+    transition: all 0.3s ease;
+}
+.btn-primary-custom:hover {
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
+    color: white;
+    box-shadow: 0 6px 18px rgba(0, 119, 182, 0.3);
+}
+
+/* Status Badges */
+.badge-pending { background: #FEF3C7; color: #92400E; }
+.badge-confirmed { background: #D1FAE5; color: #065F46; }
+.badge-completed { background: #DBEAFE; color: #1E40AF; }
+.badge-cancelled { background: #FEE2E2; color: #991B1B; }
+.badge-rescheduled { background: #E0E7FF; color: #3730A3; }
+
+/* Modal & Utilities */
+.modal-content {
+    border-radius: var(--radius-md);
+    border: none;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* Print Invoice Styling */
+@media print {
+    .no-print { display: none !important; }
+    body { background: white !important; color: black !important; }
+    .card { border: none !important; box-shadow: none !important; }
+}

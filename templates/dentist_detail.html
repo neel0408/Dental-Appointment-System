@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Dr. {{ dentist.user.get_full_name }} - Dentist Profile{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container max-width-900">
+
+        {% if is_currently_unavailable %}
+        <!-- Emergency Leave Alert Banner -->
+        <div class="alert alert-danger rounded-4 shadow-sm mb-4 d-flex align-items-center" role="alert">
+            <i class="fas fa-user-slash fa-2x me-3"></i>
+            <div>
+                <h5 class="alert-heading fw-bold mb-1"><i class="fas fa-exclamation-triangle me-1"></i> Doctor Currently Unavailable / On Emergency Leave</h5>
+                <p class="mb-0 small">
+                    Dr. {{ dentist.user.get_full_name }} is currently on leave
+                    {% if active_leave %}
+                        from <strong>{{ active_leave.start_datetime|date:"M d, Y - g:i A" }}</strong> to <strong>{{ active_leave.end_datetime|date:"M d, Y - g:i A" }}</strong>.
+                        <br><em>Reason: {{ active_leave.reason|default:"Emergency unavailability recorded." }}</em>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-5">
+            <div class="bg-primary text-white p-4 p-md-5">
+                <div class="row align-items-center g-4">
+                    <div class="col-md-3 text-center">
+                        <div class="avatar-circle mx-auto bg-white text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 110px; height: 110px;">
+                            <i class="fas fa-user-md fa-4x"></i>
+                        </div>
+                    </div>
+                    <div class="col-md-9">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <span class="badge bg-warning text-dark fw-bold">{{ dentist.department.name }}</span>
+                            {% if is_currently_unavailable %}
+                                <span class="badge bg-danger fs-7 shadow-sm"><i class="fas fa-user-slash me-1"></i> UNAVAILABLE / ON LEAVE</span>
+                            {% else %}
+                                <span class="badge bg-success fs-7 shadow-sm"><i class="fas fa-check-circle me-1"></i> AVAILABLE TODAY</span>
+                            {% endif %}
+                        </div>
+
+                        <h1 class="fw-bold mb-1 display-6">Dr. {{ dentist.user.get_full_name }}</h1>
+                        <p class="fs-5 opacity-90 mb-2"><i class="fas fa-graduation-cap me-2"></i>{{ dentist.qualification }}</p>
+                        <div class="text-warning fs-6">
+                            <i class="fas fa-star"></i> {{ dentist.rating }} Rating | {{ dentist.experience_years }} Years Clinical Experience
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-4 p-md-5">
+                <div class="row g-4 mb-5">
+                    <div class="col-md-8">
+                        <h4 class="fw-bold mb-3">About Doctor</h4>
+                        <p class="text-muted leading-relaxed mb-4">{{ dentist.user.bio|default:"Specialist in modern painless dentistry, advanced oral surgery, and cosmetic smile design." }}</p>
+
+                        <h5 class="fw-bold mb-3">Available Days & Working Shift</h5>
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            {% for day in dentist.available_days.split %}
+                                <span class="badge bg-primary-subtle text-primary px-3 py-2 fs-6">{{ day }}</span>
+                            {% endfor %}
+                        </div>
+                        <p class="text-dark font-monospace mb-0"><i class="far fa-clock text-primary me-2"></i>Shift Time: {{ dentist.start_time|time:"g:i A" }} to {{ dentist.end_time|time:"g:i A" }}</p>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="p-4 bg-light rounded-4 text-center border">
+                            <small class="text-muted d-block mb-1">Consultation Fee</small>
+                            <h2 class="fw-bold text-success mb-3">Rs. {{ dentist.consultation_fee }}</h2>
+                            
+                            {% if is_currently_unavailable %}
+                                <div class="alert alert-warning small p-2 mb-3 text-start">
+                                    <i class="fas fa-info-circle me-1"></i> Doctor is currently on emergency leave. You can check future available slots or request to join the waitlist.
+                                </div>
+                                <a href="{% url 'book_appointment' %}?dentist={{ dentist.user.id }}" class="btn btn-outline-danger w-100 fw-bold py-3 shadow-sm mb-2">
+                                    <i class="fas fa-calendar-alt me-1"></i> Check Slots / Join Waitlist
+                                </a>
+                            {% else %}
+                                <a href="{% url 'book_appointment' %}?dentist={{ dentist.user.id }}" class="btn btn-warning w-100 fw-bold py-3 shadow-sm text-dark mb-2">
+                                    <i class="fas fa-calendar-check me-1"></i> Book Appointment
+                                </a>
+                            {% endif %}
+
+                            <small class="text-muted">Instant Slot Confirmation</small>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-5">
+
+                <!-- Patient Reviews Section -->
+                <h4 class="fw-bold mb-4"><i class="fas fa-comments text-primary me-2"></i> Patient Reviews & Feedback</h4>
+                <div class="row g-3">
+                    {% for review in reviews %}
+                        <div class="col-12">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <strong>{{ review.patient.get_full_name|default:review.patient.username }}</strong>
+                                    <div class="text-warning">
+                                        {% for i in "12345"|make_list %}
+                                            {% if forloop.counter <= review.rating %}
+                                                <i class="fas fa-star"></i>
+                                            {% else %}
+                                                <i class="far fa-star"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <p class="text-muted mb-1 small">{{ review.comment }}</p>
+                                <small class="text-secondary font-monospace">{{ review.created_at|date:"M d, Y" }}</small>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="text-muted py-3">No reviews yet for Dr. {{ dentist.user.get_full_name }}.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

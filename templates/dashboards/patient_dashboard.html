@@ -1,0 +1,412 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Patient Portal Dashboard - SmileDental{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <!-- Dashboard Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-3 border-bottom">
+            <div>
+                <h2 class="fw-bold mb-1">Welcome back, {{ user.get_full_name|default:user.username }} 👋</h2>
+                <p class="text-muted mb-0">Manage appointments, view treatment history, track prescriptions, and check reward points.</p>
+            </div>
+            <div class="mt-3 mt-md-0 d-flex gap-2">
+                <a href="{% url 'book_appointment' %}?emergency=true" class="btn btn-outline-danger fw-bold shadow-sm rounded-pill">
+                    <i class="fas fa-bolt me-1"></i> Emergency Booking
+                </a>
+                <a href="{% url 'book_appointment' %}" class="btn btn-primary fw-bold rounded-pill shadow-sm">
+                    <i class="fas fa-plus-circle me-1"></i> Book Appointment
+                </a>
+            </div>
+        </div>
+
+        <!-- FEATURE 1 & 2 ALERT BANNER -->
+        {% if stats.reschedule_required > 0 %}
+            <div class="alert alert-warning border-warning border-2 rounded-4 p-3 mb-4 shadow-sm d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
+                    <div>
+                        <strong class="text-dark">Action Required: Emergency Reschedule</strong>
+                        <p class="mb-0 text-muted small">You have {{ stats.reschedule_required }} appointment(s) that require rescheduling due to dentist emergency unavailability. Payment is fully preserved.</p>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- KPI Cards including Reward Points (Feature 19) -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 bg-white rounded-4 shadow-sm border d-flex align-items-center gap-3">
+                    <div class="avatar-circle bg-primary-subtle text-primary rounded-3 p-3 fs-3">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <h3 class="fw-bold mb-0 text-dark">{{ stats.upcoming }}</h3>
+                        <small class="text-muted fw-semibold">Upcoming Visits</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 bg-white rounded-4 shadow-sm border d-flex align-items-center gap-3">
+                    <div class="avatar-circle bg-success-subtle text-success rounded-3 p-3 fs-3">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div>
+                        <h3 class="fw-bold mb-0 text-dark">{{ stats.completed }}</h3>
+                        <small class="text-muted fw-semibold">Completed Treatments</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 bg-white rounded-4 shadow-sm border d-flex align-items-center gap-3">
+                    <div class="avatar-circle bg-warning-subtle text-warning rounded-3 p-3 fs-3">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div>
+                        <h3 class="fw-bold mb-0 text-dark">{{ stats.reward_points }}</h3>
+                        <small class="text-muted fw-semibold">Smile Reward Points</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 bg-white rounded-4 shadow-sm border d-flex align-items-center gap-3">
+                    <div class="avatar-circle bg-info-subtle text-info rounded-3 p-3 fs-3">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <div>
+                        <h3 class="fw-bold mb-0 text-dark">${{ stats.total_spent }}</h3>
+                        <small class="text-muted fw-semibold">Total Payments</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Tabs -->
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="card-header bg-transparent border-bottom pt-3 px-4">
+                <ul class="nav nav-tabs card-header-tabs border-0 fw-semibold" id="patientTabs" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active" id="upcoming-tab" data-bs-toggle="tab" data-bs-target="#upcoming" type="button">
+                            <i class="fas fa-calendar-alt me-1"></i> Upcoming Appointments ({{ upcoming_appointments.count }})
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#history" type="button">
+                            <i class="fas fa-file-medical-alt me-1"></i> Treatment History
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" id="notifications-tab" data-bs-toggle="tab" data-bs-target="#notifications" type="button">
+                            <i class="fas fa-bell me-1"></i> Notifications 
+                            {% if unread_notifications_count > 0 %}
+                                <span class="badge bg-danger rounded-pill ms-1" id="unread-nav-badge">{{ unread_notifications_count }}</span>
+                            {% endif %}
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" id="payments-tab" data-bs-toggle="tab" data-bs-target="#payments" type="button">
+                            <i class="fas fa-file-invoice-dollar me-1"></i> Receipts & Invoices
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" id="records-tab" data-bs-toggle="tab" data-bs-target="#records" type="button">
+                            <i class="fas fa-folder-open me-1"></i> Medical X-Rays
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="card-body p-4">
+                <div class="tab-content" id="patientTabsContent">
+                    
+                    <!-- TAB 1: UPCOMING APPOINTMENTS -->
+                    <div class="tab-pane fade show active" id="upcoming">
+                        {% if upcoming_appointments %}
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Procedure</th>
+                                            <th>Specialist Dentist</th>
+                                            <th>Date & Time</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for appt in upcoming_appointments %}
+                                            <tr>
+                                                <td class="fw-bold">#{{ appt.id }}</td>
+                                                <td>
+                                                    <strong class="text-dark">{{ appt.service.name }}</strong>
+                                                    {% if appt.is_emergency %}
+                                                        <span class="badge bg-danger-subtle text-danger ms-1">Emergency</span>
+                                                    {% endif %}
+                                                    <br><small class="text-muted">${{ appt.service.price }}</small>
+                                                </td>
+                                                <td>Dr. {{ appt.dentist.get_full_name }}</td>
+                                                <td>
+                                                    <i class="far fa-calendar-alt text-primary me-1"></i> {{ appt.appointment_date }}
+                                                    <br>
+                                                    <small class="text-muted"><i class="far fa-clock me-1"></i> {{ appt.appointment_time|time:"g:i A" }}</small>
+                                                    {% if appt.delay_notification_sent and appt.expected_appointment_time %}
+                                                        <br><small class="text-danger fw-bold"><i class="fas fa-exclamation-triangle me-1"></i> Delayed to {{ appt.expected_appointment_time|time:"g:i A" }}</small>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if appt.status == 'Reschedule Required' %}
+                                                        <span class="badge bg-warning text-dark px-3 py-2 fw-bold"><i class="fas fa-exclamation-circle me-1"></i> Reschedule Required</span>
+                                                    {% elif appt.status == 'In Progress' %}
+                                                        <span class="badge bg-primary px-3 py-2 fw-bold"><i class="fas fa-spinner fa-spin me-1"></i> In Treatment</span>
+                                                    {% else %}
+                                                        <span class="badge bg-success-subtle text-success border border-success px-3 py-1 fw-bold">{{ appt.status }}</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    <!-- FEATURE 1 & 10: Clear Reschedule Appointment Button -->
+                                                    {% if appt.status == 'Reschedule Required' or appt.reschedule_count < 3 %}
+                                                        <a href="{% url 'reschedule_appointment' appt.id %}" class="btn btn-sm btn-warning fw-bold me-1">
+                                                            <i class="fas fa-calendar-sync me-1"></i> Reschedule
+                                                        </a>
+                                                    {% endif %}
+
+                                                    <a href="{% url 'download_invoice' appt.id %}" class="btn btn-sm btn-outline-primary" title="Receipt"><i class="fas fa-receipt"></i></a>
+                                                    
+                                                    {% if appt.status != 'In Progress' %}
+                                                        <a href="{% url 'cancel_appointment' appt.id %}" class="btn btn-sm btn-outline-danger ms-1" onclick="return confirm('Are you sure you want to cancel this appointment? Policy: Must be at least 24h prior.');" title="Cancel Appointment">
+                                                            <i class="fas fa-times"></i>
+                                                        </a>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="text-center py-5 text-muted">
+                                <i class="far fa-calendar-times fa-3x mb-3 text-secondary opacity-50"></i>
+                                <h5>No Upcoming Appointments</h5>
+                                <p class="small">Schedule a dental checkup or treatment with our specialists.</p>
+                                <a href="{% url 'book_appointment' %}" class="btn btn-primary rounded-pill px-4 fw-bold mt-2">Book Appointment</a>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- FEATURE 17: TREATMENT HISTORY & REVIEWS -->
+                    <div class="tab-pane fade" id="history">
+                        {% if past_appointments %}
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Procedure</th>
+                                            <th>Dentist</th>
+                                            <th>Treatment Date</th>
+                                            <th>Status</th>
+                                            <th>Prescription</th>
+                                            <th>Receipt</th>
+                                            <th>Review</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for appt in past_appointments %}
+                                            <tr>
+                                                <td class="fw-bold">#{{ appt.id }}</td>
+                                                <td>{{ appt.service.name }}</td>
+                                                <td>Dr. {{ appt.dentist.get_full_name }}</td>
+                                                <td>{{ appt.appointment_date }}</td>
+                                                <td>
+                                                    <span class="badge bg-secondary-subtle text-secondary px-3 py-1">{{ appt.status }}</span>
+                                                </td>
+                                                <td>
+                                                    {% if appt.prescription %}
+                                                        <a href="{% url 'view_prescription' appt.id %}" class="btn btn-sm btn-outline-info"><i class="fas fa-prescription me-1"></i> Rx Details</a>
+                                                    {% else %}
+                                                        <span class="text-muted small">N/A</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    <a href="{% url 'download_invoice' appt.id %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-receipt"></i> Receipt</a>
+                                                </td>
+                                                <td>
+                                                    {% if appt.status == 'Completed' %}
+                                                        <a href="{% url 'dentist_detail' appt.dentist.dentist_profile.id %}" class="btn btn-sm btn-outline-warning text-dark fw-bold">
+                                                            <i class="fas fa-star text-warning me-1"></i> Rate Doctor
+                                                        </a>
+                                                    {% else %}
+                                                        <span class="text-muted small">—</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted text-center py-5">No past treatment history found.</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- FEATURE 20: NOTIFICATION CENTER TAB -->
+                    <div class="tab-pane fade" id="notifications">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">Notification Center</h5>
+                            <button class="btn btn-sm btn-outline-secondary rounded-pill" id="mark-all-read-btn">
+                                <i class="fas fa-check-double me-1"></i> Mark All as Read
+                            </button>
+                        </div>
+                        <div class="list-group list-group-flush rounded-3 border">
+                            {% for notif in notifications %}
+                                <div class="list-group-item p-3 d-flex justify-content-between align-items-center {% if not notif.is_read %}bg-primary-subtle{% endif %}" id="notif-item-{{ notif.id }}">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="avatar-circle rounded-circle p-2 text-center" style="width: 40px; height: 40px; background-color: rgba(13,110,253,0.1);">
+                                            <i class="fas fa-bell text-primary"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="fw-bold mb-1 text-dark">{{ notif.title }}</h6>
+                                            <p class="mb-0 text-muted small">{{ notif.message }}</p>
+                                            <small class="text-secondary opacity-75">{{ notif.created_at|date:"M d, Y - g:i A" }}</small>
+                                        </div>
+                                    </div>
+                                    {% if not notif.is_read %}
+                                        <button type="button" class="btn btn-sm btn-link text-primary mark-read-single" data-id="{{ notif.id }}">Mark Read</button>
+                                    {% endif %}
+                                </div>
+                            {% empty %}
+                                <div class="text-center py-4 text-muted">No notifications.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: PAYMENTS & RECEPTS -->
+                    <div class="tab-pane fade" id="payments">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Invoice #</th>
+                                        <th>Transaction ID</th>
+                                        <th>Amount</th>
+                                        <th>Method</th>
+                                        <th>Date</th>
+                                        <th>Receipt</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for pay in payments %}
+                                        <tr>
+                                            <td class="font-monospace fw-bold">{{ pay.invoice_number }}</td>
+                                            <td class="font-monospace small text-muted">{{ pay.transaction_id }}</td>
+                                            <td class="fw-bold text-success">${{ pay.amount }}</td>
+                                            <td>{{ pay.payment_method }}</td>
+                                            <td>{{ pay.created_at|date:"M d, Y" }}</td>
+                                            <td>
+                                                <a href="{% url 'download_invoice' pay.appointment.id %}" class="btn btn-sm btn-outline-primary" target="_blank"><i class="fas fa-download me-1"></i> Receipt</a>
+                                            </td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr><td colspan="6" class="text-center text-muted py-4">No payment records found.</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- TAB 5: MEDICAL RECORDS -->
+                    <div class="tab-pane fade" id="records">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">Your Medical Reports & Dental X-Rays</h5>
+                            <button class="btn btn-sm btn-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#uploadRecordModal">
+                                <i class="fas fa-upload me-1"></i> Upload New Report
+                            </button>
+                        </div>
+                        <div class="row g-3">
+                            {% for record in medical_records %}
+                                <div class="col-md-6">
+                                    <div class="p-3 border rounded-4 bg-light d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 class="fw-bold mb-1"><i class="fas fa-file-medical text-primary me-2"></i>{{ record.title }}</h6>
+                                            <small class="text-muted d-block">Uploaded: {{ record.uploaded_at|date:"M d, Y" }}</small>
+                                        </div>
+                                        <a href="{{ record.document_file.url }}" class="btn btn-sm btn-outline-primary" target="_blank"><i class="fas fa-external-link-alt"></i> View File</a>
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <p class="text-muted text-center py-4">No uploaded medical records found.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Modal: Upload Record -->
+<div class="modal fade" id="uploadRecordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content p-3 rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title fw-bold">Upload Medical Document</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="upload_record" value="1">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Document Title</label>
+                        {{ record_form.title }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">File Attachment</label>
+                        {{ record_form.document_file }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Additional Notes</label>
+                        {{ record_form.notes }}
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Upload File</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Feature 20 AJAX Mark Notifications Read
+    document.querySelectorAll('.mark-read-single').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const notifId = this.dataset.id;
+            fetch(`/api/notifications/${notifId}/read/`, {method: 'POST'})
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById(`notif-item-${notifId}`).classList.remove('bg-primary-subtle');
+                    this.remove();
+                });
+        });
+    });
+
+    const markAllBtn = document.getElementById('mark-all-read-btn');
+    if (markAllBtn) {
+        markAllBtn.addEventListener('click', function() {
+            fetch('/api/notifications/read-all/', {method: 'POST'})
+                .then(res => res.json())
+                .then(data => {
+                    location.reload();
+                });
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,737 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Book Dental Appointment - SmileDental{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="max-width-800 mx-auto text-center mb-4">
+            <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold text-uppercase mb-2">Online Booking Engine</span>
+            <h1 class="fw-bold display-6">Book Your Dental Appointment</h1>
+            <p class="text-muted">Select your treatment, choose a specialist dentist, pick your convenient date and time, and confirm with secure online payment.</p>
+            
+            {% if is_emergency %}
+                <div class="alert alert-danger d-flex align-items-center justify-content-center gap-2 mt-3 shadow-sm rounded-3 fw-bold">
+                    <i class="fas fa-ambulance fs-4"></i>
+                    <span>EMERGENCY BOOKING MODE ACTIVATED — Showing Emergency Available Dentists for Earliest Booking</span>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Wizard Card -->
+        <div class="card border-0 shadow-lg rounded-4 max-width-950 mx-auto overflow-hidden">
+            <div class="card-body p-4 p-md-5">
+                
+                <!-- Wizard Steps Progress Header -->
+                <div class="wizard-steps mb-5">
+                    <div class="step-item active" id="step-nav-1">
+                        <div class="step-circle"><i class="fas fa-teeth"></i></div>
+                        <div class="step-label">1. Service</div>
+                    </div>
+                    <div class="step-item" id="step-nav-2">
+                        <div class="step-circle"><i class="fas fa-user-md"></i></div>
+                        <div class="step-label">2. Dentist</div>
+                    </div>
+                    <div class="step-item" id="step-nav-3">
+                        <div class="step-circle"><i class="fas fa-calendar-alt"></i></div>
+                        <div class="step-label">3. Date & Time</div>
+                    </div>
+                    <div class="step-item" id="step-nav-4">
+                        <div class="step-circle"><i class="fas fa-file-invoice-dollar"></i></div>
+                        <div class="step-label">4. Summary & Pay</div>
+                    </div>
+                </div>
+
+                <form id="booking-wizard-form" method="POST" action="{% url 'book_appointment' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="is_emergency" value="{% if is_emergency %}true{% else %}false{% endif %}">
+
+                    <!-- STEP 1: SELECT DENTAL SERVICE -->
+                    <div class="wizard-step-content" id="wizard-step-1">
+                        <div class="d-flex align-items-center justify-content-between mb-4">
+                            <div>
+                                <h4 class="fw-bold mb-1"><i class="fas fa-teeth text-primary me-2"></i> Step 1: Select Dental Service</h4>
+                                <p class="text-muted small mb-0">Click to select the procedure or consultation you require.</p>
+                            </div>
+                            {% if not is_emergency %}
+                                <a href="?emergency=true" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold">
+                                    <i class="fas fa-bolt me-1"></i> Switch to Emergency Booking
+                                </a>
+                            {% endif %}
+                        </div>
+
+                        <div class="row g-3 max-height-450 overflow-y-auto pr-2">
+                            {% for service in services %}
+                                <div class="col-md-6 filter-item">
+                                    <div class="form-check custom-option-check h-100 p-0">
+                                        <input class="form-check-input d-none service-radio" type="radio" name="service" id="service_{{ service.id }}" value="{{ service.id }}" data-name="{{ service.name }}" data-price="{{ service.price }}" data-duration="{{ service.duration_minutes }}" {% if selected_service_id == service.id or forloop.first %}checked{% endif %}>
+                                        <label class="form-check-label service-select-card p-3 border border-2 rounded-4 d-flex align-items-center gap-3 w-100 cursor-pointer h-100 position-relative transition-all" for="service_{{ service.id }}">
+                                            <div class="avatar-circle bg-primary-subtle text-primary rounded-3 p-3 text-center flex-shrink-0" style="width: 55px; height: 55px;">
+                                                <i class="{{ service.icon_class }} fs-3"></i>
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <h6 class="fw-bold mb-0 service-title text-dark">{{ service.name }}</h6>
+                                                    <span class="badge bg-success text-white font-monospace fw-bold">${{ service.price }}</span>
+                                                </div>
+                                                <small class="text-muted d-block mb-1">{{ service.short_description|truncatewords:9 }}</small>
+                                                <small class="text-secondary"><i class="far fa-clock me-1"></i> Duration: {{ service.duration_minutes }} mins</small>
+                                            </div>
+                                            <div class="selected-badge position-absolute top-0 end-0 m-2 d-none">
+                                                <span class="badge bg-primary rounded-circle p-1"><i class="fas fa-check text-white"></i></span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: SELECT DENTIST WITH SMART PRIORITY FILTERING -->
+                    <div class="wizard-step-content d-none" id="wizard-step-2">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                            <div>
+                                <h4 class="fw-bold mb-1"><i class="fas fa-user-md text-primary me-2"></i> Step 2: Choose Specialist Dentist</h4>
+                                <p class="text-muted small mb-0">Use smart sorting to select the best doctor for your needs.</p>
+                            </div>
+                            <!-- FEATURE 6: Patient-Wise Smart Dentist Priority Filter Buttons -->
+                            <div class="btn-group btn-group-sm" role="group" id="dentist-sort-group">
+                                <button type="button" class="btn btn-outline-primary active" data-sort="default">All</button>
+                                <button type="button" class="btn btn-outline-primary" data-sort="rating"><i class="fas fa-star text-warning me-1"></i> Highest Rating</button>
+                                <button type="button" class="btn btn-outline-primary" data-sort="fee"><i class="fas fa-tag me-1"></i> Lowest Fee</button>
+                                <button type="button" class="btn btn-outline-primary" data-sort="best"><i class="fas fa-award text-success me-1"></i> Best Doctor</button>
+                                <button type="button" class="btn btn-outline-primary" data-sort="nearest"><i class="fas fa-map-marker-alt text-danger me-1"></i> Nearest Doctor</button>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 max-height-450 overflow-y-auto" id="dentist-cards-grid">
+                            {% for dentist in dentists %}
+                                <div class="col-md-6 dentist-card-wrapper" data-rating="{{ dentist.rating }}" data-fee="{{ dentist.consultation_fee }}" data-score="{{ dentist.best_score }}" data-nearest="{% if dentist.is_nearest %}1{% else %}0{% endif %}">
+                                    <div class="form-check custom-option-check h-100 p-0">
+                                        <input class="form-check-input d-none dentist-radio" type="radio" name="dentist" id="dentist_{{ dentist.user.id }}" value="{{ dentist.user.id }}" data-name="Dr. {{ dentist.user.get_full_name }}" data-fee="{{ dentist.consultation_fee }}" {% if selected_dentist_id == dentist.user.id or forloop.first %}checked{% endif %}>
+                                        <label class="form-check-label dentist-select-card p-3 border border-2 rounded-4 d-flex align-items-center gap-3 w-100 cursor-pointer h-100 position-relative transition-all" for="dentist_{{ dentist.user.id }}">
+                                            <div class="avatar-circle bg-secondary-subtle text-secondary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 60px; height: 60px;">
+                                                {% if dentist.user.profile_picture %}
+                                                    <img src="{{ dentist.user.profile_picture.url }}" class="rounded-circle w-100 h-100 object-fit-cover" alt="Dr. {{ dentist.user.get_full_name }}">
+                                                {% else %}
+                                                    <i class="fas fa-user-md fs-2 text-primary"></i>
+                                                {% endif %}
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <div class="d-flex align-items-center gap-2 mb-1">
+                                                    <h6 class="fw-bold mb-0 text-dark dentist-name">Dr. {{ dentist.user.get_full_name }}</h6>
+                                                    {% if dentist.is_currently_unavailable %}
+                                                        <span class="badge bg-danger text-white small"><i class="fas fa-user-slash me-1"></i> On Leave</span>
+                                                    {% else %}
+                                                        <span class="badge bg-success-subtle text-success small"><i class="fas fa-check-circle me-1"></i> Available</span>
+                                                    {% endif %}
+                                                    {% if dentist.is_nearest %}
+                                                        <span class="badge bg-danger-subtle text-danger small"><i class="fas fa-map-marker-alt me-1"></i> Nearest</span>
+                                                    {% endif %}
+                                                </div>
+                                                <small class="text-primary fw-semibold d-block">{{ dentist.department.name }} | {{ dentist.qualification }}</small>
+                                                <div class="d-flex align-items-center gap-3 mt-1 small">
+                                                    <span class="text-warning fw-bold"><i class="fas fa-star"></i> {{ dentist.rating }}</span>
+                                                    <span class="text-muted"><i class="fas fa-user-clock me-1"></i> {{ dentist.experience_years }} Yrs Exp</span>
+                                                    <span class="text-success fw-bold">Rs. {{ dentist.consultation_fee }} Fee</span>
+                                                </div>
+                                                {% if dentist.is_currently_unavailable %}
+                                                    <div class="mt-1 small text-danger fw-semibold">
+                                                        <i class="fas fa-exclamation-triangle me-1"></i> Emergency Leave {% if dentist.active_leave %}until {{ dentist.active_leave.end_datetime|date:"M d, g:i A" }}{% endif %}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="selected-badge position-absolute top-0 end-0 m-2 d-none">
+                                                <span class="badge bg-primary rounded-circle p-1"><i class="fas fa-check text-white"></i></span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: PICK DATE & TIME SLOT -->
+                    <div class="wizard-step-content d-none" id="wizard-step-3">
+                        <h4 class="fw-bold mb-3"><i class="fas fa-calendar-alt text-primary me-2"></i> Step 3: Select Date & Time Slot</h4>
+                        <p class="text-muted small mb-4">Pick an appointment date to query live real-time available time slots.</p>
+
+                        <div class="row g-4">
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold">Appointment Date</label>
+                                <input type="date" name="appointment_date" id="id_appointment_date" class="form-control form-control-lg border-2 shadow-sm" required min="{% now 'Y-m-d' %}">
+                                <input type="hidden" name="appointment_time" id="id_appointment_time" required>
+                                <div class="form-text small mt-2"><i class="fas fa-info-circle text-primary me-1"></i> Available days are set according to your chosen dentist's schedule.</div>
+                            </div>
+                            <div class="col-md-7">
+                                <label class="form-label fw-bold">Available Time Slots</label>
+                                <div id="time-slots-container" class="p-3 border border-2 rounded-4 bg-light min-height-200 d-flex align-items-center justify-content-center">
+                                    <div class="text-center py-4 text-muted">
+                                        <i class="far fa-calendar-check fa-3x text-secondary mb-2 d-block opacity-50"></i>
+                                        Select an appointment date on the left to see available slots.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Dental Problem / Symptoms Description (Optional)</label>
+                                <textarea name="problem_description" id="id_problem_description" class="form-control" rows="3" placeholder="Describe any toothache, sensitivity, swelling, or specific consultation request..."></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Attach Previous X-Ray / Medical Report (Optional)</label>
+                                <input type="file" name="attached_report" class="form-control">
+                                <div class="form-text">Accepted formats: PDF, JPG, PNG (Max 10MB)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: BOOKING SUMMARY & REAL RAZORPAY GATEWAY -->
+                    <div class="wizard-step-content d-none" id="wizard-step-4">
+                        <h4 class="fw-bold mb-3"><i class="fas fa-file-invoice-dollar text-primary me-2"></i> Step 4: Booking Summary & Payment</h4>
+                        <p class="text-muted small mb-4">Verify your booking details and authorize secure online payment.</p>
+
+                        <!-- FEATURE 3: BOOKING SUMMARY -->
+                        <div class="card bg-primary-subtle border-primary-subtle rounded-4 p-4 mb-4 shadow-sm">
+                            <h6 class="fw-bold text-primary text-uppercase tracking-wider mb-3"><i class="fas fa-receipt me-2"></i> BOOKING SUMMARY</h6>
+                            <div class="row g-3 text-dark">
+                                <div class="col-sm-6">
+                                    <small class="text-muted d-block">Selected Service:</small>
+                                    <span class="fw-bold fs-6" id="summary-service">—</span>
+                                </div>
+                                <div class="col-sm-6">
+                                    <small class="text-muted d-block">Specialist Dentist:</small>
+                                    <span class="fw-bold fs-6" id="summary-dentist">—</span>
+                                </div>
+                                <div class="col-sm-6">
+                                    <small class="text-muted d-block">Appointment Date:</small>
+                                    <span class="fw-bold fs-6" id="summary-date">—</span>
+                                </div>
+                                <div class="col-sm-6">
+                                    <small class="text-muted d-block">Time Slot:</small>
+                                    <span class="fw-bold fs-6" id="summary-time">—</span>
+                                </div>
+                                <div class="col-sm-6">
+                                    <small class="text-muted d-block">Expected Duration:</small>
+                                    <span class="fw-bold fs-6" id="summary-duration">—</span>
+                                </div>
+                                <div class="col-sm-6">
+                                    <small class="text-muted d-block">Consultation & Procedure Fee:</small>
+                                    <span class="fw-bold fs-5 text-success font-monospace" id="summary-fee">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- FEATURE 5: PAYMENT GATEWAY OPTIONS -->
+                        <h6 class="fw-bold mb-3">Select Payment Method</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-3">
+                                <div class="form-check card p-3 text-center cursor-pointer payment-option-card border-2 h-100">
+                                    <input class="form-check-input mx-auto mb-2" type="radio" name="payment_method" value="Card" checked id="payCard">
+                                    <label class="form-check-label fw-bold d-block cursor-pointer" for="payCard">
+                                        <i class="far fa-credit-card fs-3 text-primary d-block mb-1"></i> Credit / Debit Card
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="form-check card p-3 text-center cursor-pointer payment-option-card border-2 h-100">
+                                    <input class="form-check-input mx-auto mb-2" type="radio" name="payment_method" value="UPI" id="payUPI">
+                                    <label class="form-check-label fw-bold d-block cursor-pointer" for="payUPI">
+                                        <i class="fas fa-mobile-alt fs-3 text-success d-block mb-1"></i> UPI Instant Pay
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="form-check card p-3 text-center cursor-pointer payment-option-card border-2 h-100">
+                                    <input class="form-check-input mx-auto mb-2" type="radio" name="payment_method" value="NetBanking" id="payNet">
+                                    <label class="form-check-label fw-bold d-block cursor-pointer" for="payNet">
+                                        <i class="fas fa-university fs-3 text-info d-block mb-1"></i> Net Banking
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="form-check card p-3 text-center cursor-pointer payment-option-card border-2 h-100">
+                                    <input class="form-check-input mx-auto mb-2" type="radio" name="payment_method" value="Cash" id="payCash">
+                                    <label class="form-check-label fw-bold d-block cursor-pointer" for="payCash">
+                                        <i class="fas fa-money-bill-wave fs-3 text-warning d-block mb-1"></i> Cash at Desk
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-light border shadow-sm small d-flex align-items-center rounded-3">
+                            <i class="fas fa-shield-alt fa-2x text-primary me-3"></i>
+                            <div>
+                                <strong>Razorpay Sandbox Security Guarantee:</strong>
+                                Online payments are processed via Razorpay Test Gateway. Backend HMAC SHA256 signature verification is strictly enforced before appointment confirmation.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Wizard Control Buttons -->
+                    <div class="d-flex justify-content-between align-items-center pt-4 border-top mt-4">
+                        <button type="button" class="btn btn-outline-secondary px-4 fw-semibold d-none" id="prev-step-btn">
+                            <i class="fas fa-arrow-left me-2"></i> Previous
+                        </button>
+                        <div class="ms-auto">
+                            <button type="button" class="btn btn-primary px-5 py-2.5 fw-bold rounded-pill shadow" id="next-step-btn">
+                                Next Step <i class="fas fa-arrow-right ms-2"></i>
+                            </button>
+                            <button type="button" class="btn btn-success px-5 py-2.5 fw-bold rounded-pill shadow fs-6 d-none" id="submit-booking-btn">
+                                <i class="fas fa-lock me-2"></i> Pay & Confirm Appointment
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FEATURE 11: Waitlist Modal -->
+<div class="modal fade" id="waitlistModal" tabindex="-1" aria-labelledby="waitlistModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-primary text-white rounded-top-4">
+                <h5 class="modal-title fw-bold" id="waitlistModalLabel"><i class="fas fa-clock me-2"></i> Join Doctor Waitlist</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted">The selected slot is currently booked or unavailable. You can join the waitlist to receive instant email and dashboard notifications if a cancellation occurs.</p>
+                <div class="alert alert-info small" id="waitlist-details-info">
+                    Waiting for Dr. Availability...
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 px-4 pb-4">
+                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" id="confirm-waitlist-btn">Confirm Waitlist Request</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Razorpay Checkout SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<style>
+.time-slot-btn {
+    width: 100% !important;
+    min-height: 50px;
+    padding: 10px 8px !important;
+    border-radius: 10px !important;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.time-slot-btn.selected {
+    background-color: #0d6efd !important;
+    color: #ffffff !important;
+    border-color: #0d6efd !important;
+    box-shadow: 0 2px 8px rgba(13, 110, 253, 0.3);
+}
+
+/* OLD WORKING TIME SLOT LOGIC */
+.slot-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 12px;
+    width: 100%;
+    padding: 5px;
+}
+
+.slot-btn {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1.5px solid #dee2e6;
+    background: #ffffff;
+    color: #212529;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+
+.slot-btn:hover:not(:disabled) {
+    border-color: #0d6efd;
+    color: #0d6efd;
+    background: #f0f7ff;
+}
+
+.slot-btn.selected {
+    background: #0d6efd !important;
+    border-color: #0d6efd !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
+}
+
+.slot-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #f1f3f5;
+    color: #6c757d;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    let currentStep = 1;
+    const totalSteps = 4;
+
+    const prevBtn = document.getElementById('prev-step-btn');
+    const nextBtn = document.getElementById('next-step-btn');
+    const submitBtn = document.getElementById('submit-booking-btn');
+
+    const dateInput = document.getElementById('id_appointment_date');
+    const timeInput = document.getElementById('id_appointment_time');
+    const slotsContainer = document.getElementById('time-slots-container');
+
+    // Default today date
+    const todayStr = new Date().toISOString().split('T')[0];
+    dateInput.value = todayStr;
+
+    // Feature 3: Highlight card handlers
+    function updateSelectedCardHighlights() {
+        document.querySelectorAll('.service-select-card').forEach(card => {
+            const input = card.previousElementSibling;
+            if (input && input.checked) {
+                card.classList.add('border-primary', 'bg-primary-subtle');
+            } else {
+                card.classList.remove('border-primary', 'bg-primary-subtle');
+            }
+        });
+
+        document.querySelectorAll('.dentist-select-card').forEach(card => {
+            const input = card.previousElementSibling;
+            if (input && input.checked) {
+                card.classList.add('border-primary', 'bg-primary-subtle');
+            } else {
+                card.classList.remove('border-primary', 'bg-primary-subtle');
+            }
+        });
+    }
+
+    document.querySelectorAll('.service-radio, .dentist-radio').forEach(radio => {
+        radio.addEventListener('change', function() {
+            updateSelectedCardHighlights();
+            if (dateInput.value) {
+                fetchTimeSlots();
+            }
+        });
+    });
+
+    updateSelectedCardHighlights();
+
+    // Feature 6: Smart Priority Filtering
+    document.querySelectorAll('#dentist-sort-group button').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#dentist-sort-group button').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+
+            const sortType = this.getAttribute('data-sort');
+            const grid = document.getElementById('dentist-cards-grid');
+            const cards = Array.from(grid.querySelectorAll('.dentist-card-wrapper'));
+
+            if (sortType === 'rating') {
+                cards.sort((a, b) => parseFloat(b.dataset.rating) - parseFloat(a.dataset.rating));
+            } else if (sortType === 'fee') {
+                cards.sort((a, b) => parseFloat(a.dataset.fee) - parseFloat(b.dataset.fee));
+            } else if (sortType === 'best') {
+                cards.sort((a, b) => parseFloat(b.dataset.score) - parseFloat(a.dataset.score));
+            } else if (sortType === 'nearest') {
+                cards.sort((a, b) => parseInt(b.dataset.nearest) - parseInt(a.dataset.nearest));
+            }
+
+            cards.forEach(card => grid.appendChild(card));
+        });
+    });
+
+    // AJAX Slots Fetching
+    function fetchTimeSlots() {
+        const selectedDentistRadio = document.querySelector('.dentist-radio:checked');
+        if (!selectedDentistRadio || !dateInput.value) return;
+
+        const dentistId = selectedDentistRadio.value;
+        const dateVal = dateInput.value;
+        const isEmergency = document.querySelector('input[name="is_emergency"]').value === 'true';
+
+        slotsContainer.innerHTML = `
+            <div class="text-center py-4 text-primary">
+                <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                Checking doctor schedule & open slots...
+            </div>`;
+
+        fetch(`/api/get-available-slots/?dentist_id=${dentistId}&date=${dateVal}&emergency=${isEmergency}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error || !data.slots || data.slots.length === 0) {
+                    slotsContainer.innerHTML = `
+                        <div class="text-center py-4">
+                            <p class="text-danger fw-semibold mb-2"><i class="fas fa-exclamation-circle me-1"></i> ${data.message || 'No available slots found for this date.'}</p>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill mt-1" id="join-waitlist-trigger-btn">
+                                <i class="fas fa-clock me-1"></i> Join Waitlist for This Date
+                            </button>
+                        </div>`;
+                    const waitlistBtn = document.getElementById('join-waitlist-trigger-btn');
+                    if (waitlistBtn) {
+                        waitlistBtn.addEventListener('click', function() {
+                            const selectedService = document.querySelector('.service-radio:checked');
+                            const infoBox = document.getElementById('waitlist-details-info');
+                            infoBox.innerHTML = `<strong>Doctor:</strong> ${selectedDentistRadio.dataset.name}<br><strong>Date:</strong> ${dateVal}<br><strong>Service:</strong> ${selectedService ? selectedService.dataset.name : ''}`;
+                            const modal = new bootstrap.Modal(document.getElementById('waitlistModal'));
+                            modal.show();
+                        });
+                    }
+                    return;
+                }
+                let html = '<div class="slot-grid">';
+
+data.slots.forEach(slot => {
+
+    const disabled = !slot.is_available ? 'disabled' : '';
+
+    const titleText = slot.reason ||
+        (slot.is_available ? 'Available' : 'Booked');
+
+    html += `
+        <button
+            type="button"
+            class="slot-btn time-slot-btn ${!slot.is_available ? 'disabled' : ''}"
+            data-value="${slot.value}"
+            data-display="${slot.display}"
+            ${disabled}
+            title="${titleText}"
+        >
+            ${slot.display}
+
+            ${
+                !slot.is_available
+                    ? '<small class="d-block text-danger" style="font-size:0.65rem;">' +
+                      titleText +
+                      '</small>'
+                    : ''
+            }
+        </button>
+    `;
+});
+
+html += '</div>';
+
+slotsContainer.innerHTML = html;
+
+document.querySelectorAll('.time-slot-btn:not([disabled])').forEach(btn => {
+
+    btn.addEventListener('click', function() {
+
+        document.querySelectorAll('.time-slot-btn').forEach(b => {
+            b.classList.remove('selected', 'btn-primary');
+        });
+
+        this.classList.add('selected', 'btn-primary');
+
+        timeInput.value = this.dataset.value;
+    });
+
+});
+            })
+            .catch(err => {
+                slotsContainer.innerHTML = `<div class="text-danger p-3">Failed to load time slots.</div>`;
+            });
+    }
+
+    dateInput.addEventListener('change', fetchTimeSlots);
+    fetchTimeSlots();
+
+    // Confirm Waitlist Handler
+    document.getElementById('confirm-waitlist-btn').addEventListener('click', function() {
+        const selectedDentist = document.querySelector('.dentist-radio:checked');
+        const selectedService = document.querySelector('.service-radio:checked');
+        const dateVal = dateInput.value;
+
+        if (!selectedDentist || !selectedService || !dateVal) return;
+
+        fetch('/api/join-waitlist/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                dentist_id: selectedDentist.value,
+                service_id: selectedService.value,
+                desired_date: dateVal
+            })
+        })
+        .then(res => res.json())
+        .then(res => {
+            alert(res.message || 'Added to waitlist!');
+            bootstrap.Modal.getInstance(document.getElementById('waitlistModal')).hide();
+        });
+    });
+
+    // Step Wizard Navigation
+    function updateWizardStepUI() {
+        for (let i = 1; i <= totalSteps; i++) {
+            const stepContent = document.getElementById(`wizard-step-${i}`);
+            const stepNav = document.getElementById(`step-nav-${i}`);
+            if (i === currentStep) {
+                stepContent.classList.remove('d-none');
+                stepNav.classList.add('active');
+            } else {
+                stepContent.classList.add('d-none');
+                stepNav.classList.remove('active');
+            }
+        }
+
+        prevBtn.classList.toggle('d-none', currentStep === 1);
+        nextBtn.classList.toggle('d-none', currentStep === totalSteps);
+        submitBtn.classList.toggle('d-none', currentStep !== totalSteps);
+
+        if (currentStep === 4) {
+            updateSummaryData();
+        }
+    }
+
+    function updateSummaryData() {
+        const selectedService = document.querySelector('.service-radio:checked');
+        const selectedDentist = document.querySelector('.dentist-radio:checked');
+        const selectedTimeBtn = document.querySelector('.time-slot-btn.selected');
+
+        document.getElementById('summary-service').textContent = selectedService ? selectedService.dataset.name : '—';
+        document.getElementById('summary-dentist').textContent = selectedDentist ? selectedDentist.dataset.name : '—';
+        document.getElementById('summary-date').textContent = dateInput.value || '—';
+        document.getElementById('summary-time').textContent = selectedTimeBtn ? selectedTimeBtn.dataset.display : (timeInput.value || '—');
+        document.getElementById('summary-duration').textContent = selectedService ? `${selectedService.dataset.duration} Mins` : '30 Mins';
+        document.getElementById('summary-fee').textContent = selectedService ? `$${selectedService.dataset.price}` : '$0.00';
+    }
+
+    nextBtn.addEventListener('click', function() {
+        if (currentStep === 1 && !document.querySelector('.service-radio:checked')) {
+            alert("Please select a dental service.");
+            return;
+        }
+        if (currentStep === 2 && !document.querySelector('.dentist-radio:checked')) {
+            alert("Please select a specialist dentist.");
+            return;
+        }
+        if (currentStep === 3 && (!dateInput.value || !timeInput.value)) {
+            alert("Please select both an appointment date and an available time slot.");
+            return;
+        }
+
+        if (currentStep < totalSteps) {
+            currentStep++;
+            updateWizardStepUI();
+        }
+    });
+
+    prevBtn.addEventListener('click', function() {
+        if (currentStep > 1) {
+            currentStep--;
+            updateWizardStepUI();
+        }
+    });
+
+    // FEATURE 5: Real Razorpay Payment Gateway Submission
+    submitBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+
+        const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+        const selectedService = document.querySelector('.service-radio:checked');
+        const selectedDentist = document.querySelector('.dentist-radio:checked');
+        const problemDesc = document.getElementById('id_problem_description').value;
+        const isEmergency = document.querySelector('input[name="is_emergency"]').value === 'true';
+
+        if (paymentMethod === 'Cash') {
+            document.getElementById('booking-wizard-form').submit();
+            return;
+        }
+
+        // Razorpay Online Payment Gateway Flow
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Initializing Razorpay Gateway...';
+
+        fetch('/api/create-razorpay-order/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                service_id: selectedService.value,
+                dentist_id: selectedDentist.value,
+                appointment_date: dateInput.value,
+                appointment_time: timeInput.value,
+                problem_description: problemDesc,
+                payment_method: paymentMethod,
+                is_emergency: isEmergency
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                alert("Order Creation Error: " + data.error);
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-lock me-2"></i> Pay & Confirm Appointment';
+                return;
+            }
+
+            const options = {
+                key: data.key,
+                amount: data.amount,
+                currency: data.currency,
+                name: "SmileDental Clinic",
+                description: "Appointment Payment",
+                order_id: data.order_id,
+                handler: function (response) {
+                    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Verifying Payment Signature...';
+
+                    fetch('/api/verify-payment/', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_signature: response.razorpay_signature,
+                            appointment_id: data.appointment_id
+                        })
+                    })
+                    .then(res => res.json())
+                    .then(verification => {
+                        if (verification.status === 'success') {
+                            window.location.href = verification.redirect_url;
+                        } else {
+                            alert("Payment Verification Failed: " + (verification.error || 'Invalid Signature'));
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = '<i class="fas fa-lock me-2"></i> Pay & Confirm Appointment';
+                        }
+                    });
+                },
+                prefill: {
+                    name: "{{ user.get_full_name }}",
+                    email: "{{ user.email }}"
+                },
+                theme: {
+                    color: "#0d6efd"
+                },
+                modal: {
+                    ondismiss: function() {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-lock me-2"></i> Pay & Confirm Appointment';
+                    }
+                }
+            };
+
+            const rzp = new Razorpay(options);
+            rzp.open();
+        })
+        .catch(err => {
+            alert("Payment Gateway Error: " + err);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-lock me-2"></i> Pay & Confirm Appointment';
+        });
+    });
+});
+</script>
+{% endblock %}

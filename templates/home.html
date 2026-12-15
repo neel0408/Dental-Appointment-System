@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}SmileDental - World Class Dental Care & Online Booking{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <div class="hero-badge mb-3">
+                    <i class="fas fa-certificate text-warning"></i>
+                    <span>#1 Rated Dental Clinic in Healthcare Excellence</span>
+                </div>
+                <h1 class="hero-title mb-4">Your Perfect & Healthy Smile Starts Here</h1>
+                <p class="fs-5 opacity-90 mb-4">Experience pain-free dental treatments with our world-class specialists. Book online in 60 seconds with instant confirmation and live time-slot tracking.</p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{% url 'book_appointment' %}" class="btn btn-warning btn-lg fw-bold shadow text-dark px-4 py-3">
+                        <i class="fas fa-calendar-check me-2"></i> Book Appointment Now
+                    </a>
+                    <a href="{% url 'services' %}" class="btn btn-outline-light btn-lg fw-semibold px-4 py-3">
+                        <i class="fas fa-teeth me-2"></i> Explore Services
+                    </a>
+                </div>
+                
+                <!-- Quick Info Badges -->
+                <div class="d-flex flex-wrap gap-4 mt-5 pt-3 border-top border-white border-opacity-25">
+                    <div>
+                        <h4 class="fw-bold mb-0">99.8%</h4>
+                        <small class="opacity-75">Patient Satisfaction</small>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0">15+ Yrs</h4>
+                        <small class="opacity-75">Clinical Experience</small>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0">100%</h4>
+                        <small class="opacity-75">Sterilized Equipment</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-lg bg-white text-dark rounded-4 p-4 position-relative">
+                    <span class="badge bg-danger position-absolute top-0 start-50 translate-middle px-3 py-2 fs-6 shadow">
+                        <i class="fas fa-fire me-1"></i> Special Offer 20% Off First Visit
+                    </span>
+                    <div class="text-center pt-3 mb-4">
+                        <div class="avatar-circle mx-auto bg-primary-subtle rounded-circle d-flex align-items-center justify-content-center mb-3" style="width: 90px; height: 90px;">
+                            <i class="fas fa-user-md fa-3x text-primary"></i>
+                        </div>
+                        <h4 class="fw-bold mb-1">Dr. Sarah Jenkins</h4>
+                        <p class="text-muted small">Chief Endodontist & Cosmetic Specialist</p>
+                        <div class="text-warning">
+                            <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                            <span class="text-dark font-monospace ms-1">4.9 (340+ Reviews)</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-light rounded-3 p-3 mb-3">
+                        <div class="d-flex justify-content-between small text-muted mb-1">
+                            <span>Today's Available Slots:</span>
+                            <span class="text-success fw-bold">6 Slots Open</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: 75%;"></div>
+                        </div>
+                    </div>
+
+                    <a href="{% url 'book_appointment' %}?dentist=1" class="btn btn-primary-custom w-100 py-3 fw-bold fs-6">
+                        Book With Dr. Sarah <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Statistics Counter -->
+<section class="py-4 bg-white shadow-sm position-relative" style="z-index: 10;">
+    <div class="container">
+        <div class="row text-center g-4">
+            <div class="col-md-3 col-6">
+                <h2 class="fw-extrabold text-primary mb-0 display-6 font-monospace">{{ stats.happy_patients }}+</h2>
+                <p class="text-muted mb-0 fw-medium">Happy Patients</p>
+            </div>
+            <div class="col-md-3 col-6">
+                <h2 class="fw-extrabold text-primary mb-0 display-6 font-monospace">{{ stats.expert_dentists }}</h2>
+                <p class="text-muted mb-0 fw-medium">Specialist Doctors</p>
+            </div>
+            <div class="col-md-3 col-6">
+                <h2 class="fw-extrabold text-primary mb-0 display-6 font-monospace">{{ stats.successful_procedures }}+</h2>
+                <p class="text-muted mb-0 fw-medium">Successful Procedures</p>
+            </div>
+            <div class="col-md-3 col-6">
+                <h2 class="fw-extrabold text-primary mb-0 display-6 font-monospace">{{ stats.clinic_rating }} / 5.0</h2>
+                <p class="text-muted mb-0 fw-medium">Average Rating</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Dental Services Section -->
+<section class="py-5">
+    <div class="container py-4">
+        <div class="text-center max-width-600 mx-auto mb-5">
+            <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold text-uppercase mb-2">Our Specialties</span>
+            <h2 class="fw-bold display-6">Comprehensive Dental Care Services</h2>
+            <p class="text-muted">From routine scaling to complex full-mouth reconstruction, we provide gentle, high-precision treatments tailored to your smile.</p>
+        </div>
+
+        <div class="row g-4">
+            {% for service in services %}
+                <div class="col-lg-4 col-md-6">
+                    <div class="custom-card service-card">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="service-icon">
+                                <i class="{{ service.icon_class }}"></i>
+                            </div>
+                            <span class="badge bg-info-subtle text-info fw-bold fs-6">${{ service.price }}</span>
+                        </div>
+                        <h4 class="fw-bold mb-2">{{ service.name }}</h4>
+                        <p class="text-muted small flex-grow-1">{{ service.short_description }}</p>
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top border-light-subtle">
+                            <span class="small text-muted"><i class="far fa-clock me-1"></i> {{ service.duration_minutes }} Mins</span>
+                            <a href="{% url 'book_appointment' %}?service={{ service.id }}" class="btn btn-sm btn-outline-primary fw-semibold">Book <i class="fas fa-chevron-right ms-1"></i></a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="text-center mt-5">
+            <a href="{% url 'services' %}" class="btn btn-outline-primary btn-lg fw-semibold px-4">
+                View All 12 Dental Services <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Meet Our Dentists -->
+<section class="py-5 bg-white">
+    <div class="container py-4">
+        <div class="text-center mb-5">
+            <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold text-uppercase mb-2">Expert Specialists</span>
+            <h2 class="fw-bold display-6">Meet Our Board-Certified Dentists</h2>
+            <p class="text-muted">Our friendly dentists hold international accreditations and decades of specialized expertise.</p>
+        </div>
+
+        <div class="row g-4">
+            {% for dentist in dentists %}
+                <div class="col-lg-3 col-md-6">
+                    <div class="custom-card dentist-card h-100">
+                        <div class="dentist-img-wrapper bg-light text-center pt-4">
+                            <i class="fas fa-user-md fa-7x text-secondary opacity-50 mt-3"></i>
+                            <div class="rating-badge"><i class="fas fa-star me-1"></i>{{ dentist.rating }}</div>
+                        </div>
+                        <div class="p-4">
+                            <h5 class="fw-bold mb-1">Dr. {{ dentist.user.get_full_name }}</h5>
+                            <p class="text-primary small fw-semibold mb-2">{{ dentist.department.name }}</p>
+                            <p class="text-muted small mb-3"><i class="fas fa-graduation-cap me-1"></i> {{ dentist.qualification }}</p>
+                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                <span class="small fw-bold text-success">${{ dentist.consultation_fee }} Fee</span>
+                                <a href="{% url 'dentist_detail' dentist.id %}" class="btn btn-sm btn-primary-custom">Profile</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Simple 4-Step Process -->
+<section class="py-5">
+    <div class="container py-4">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold display-6">How It Works</h2>
+            <p class="text-muted">Booking your dental checkup takes less than a minute</p>
+        </div>
+        <div class="row text-center g-4">
+            <div class="col-md-3">
+                <div class="p-4 bg-white rounded-4 shadow-sm h-100">
+                    <div class="avatar-circle mx-auto bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mb-3 fs-3 fw-bold" style="width: 60px; height: 60px;">1</div>
+                    <h5 class="fw-bold">Select Service</h5>
+                    <p class="text-muted small">Choose from Whitening, Implants, Braces, or General Checkups.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-4 bg-white rounded-4 shadow-sm h-100">
+                    <div class="avatar-circle mx-auto bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mb-3 fs-3 fw-bold" style="width: 60px; height: 60px;">2</div>
+                    <h5 class="fw-bold">Choose Dentist</h5>
+                    <p class="text-muted small">Select your preferred doctor based on experience & reviews.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-4 bg-white rounded-4 shadow-sm h-100">
+                    <div class="avatar-circle mx-auto bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mb-3 fs-3 fw-bold" style="width: 60px; height: 60px;">3</div>
+                    <h5 class="fw-bold">Pick Date & Time</h5>
+                    <p class="text-muted small">Live AJAX calendar displays real open time slots.</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-4 bg-white rounded-4 shadow-sm h-100">
+                    <div class="avatar-circle mx-auto bg-success text-white rounded-circle d-flex align-items-center justify-content-center mb-3 fs-3 fw-bold" style="width: 60px; height: 60px;"><i class="fas fa-check"></i></div>
+                    <h5 class="fw-bold">Instant Confirmation</h5>
+                    <p class="text-muted small">Receive immediate digital receipt & SMS reminder.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ & Call to Action -->
+<section class="py-5 bg-white">
+    <div class="container py-4">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold text-uppercase mb-2">Got Questions?</span>
+                <h2 class="fw-bold display-6 mb-4">Frequently Asked Questions</h2>
+                <div class="accordion accordion-flush" id="faqAccordionHome">
+                    {% for faq in faqs %}
+                        <div class="accordion-item border rounded-3 mb-2">
+                            <h2 class="accordion-header" id="heading{{ faq.id }}">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ faq.id }}">
+                                    {{ faq.question }}
+                                </button>
+                            </h2>
+                            <div id="collapse{{ faq.id }}" class="accordion-collapse collapse" data-bs-parent="#faqAccordionHome">
+                                <div class="accordion-body text-muted small">
+                                    {{ faq.answer }}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="p-5 bg-primary text-white rounded-4 shadow-lg position-relative overflow-hidden">
+                    <h3 class="fw-bold mb-3 display-6">Ready to Smile with Confidence?</h3>
+                    <p class="fs-5 opacity-90 mb-4">Book your consultation today and receive a complimentary oral health report and digital X-Ray assessment.</p>
+                    <a href="{% url 'book_appointment' %}" class="btn btn-warning btn-lg fw-bold px-4 text-dark shadow">
+                        Book Appointment Now <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

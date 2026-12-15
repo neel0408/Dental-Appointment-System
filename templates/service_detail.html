@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ service.name }} - Dental Service Details{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container max-width-900">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-5">
+            <div class="bg-primary text-white p-4 p-md-5">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="avatar-circle bg-white text-primary rounded-3 p-3 fs-2"><i class="{{ service.icon_class }}"></i></div>
+                    <div>
+                        <span class="badge bg-warning text-dark fw-bold mb-1">{{ service.department.name }}</span>
+                        <h1 class="fw-bold mb-0 display-6">{{ service.name }}</h1>
+                    </div>
+                </div>
+                <p class="fs-5 opacity-90 mb-0">{{ service.short_description }}</p>
+            </div>
+            <div class="card-body p-4 p-md-5">
+                <div class="row g-4 mb-4">
+                    <div class="col-sm-4 text-center p-3 bg-light rounded-3">
+                        <small class="text-muted d-block">Treatment Price</small>
+                        <h3 class="fw-bold text-success mb-0">${{ service.price }}</h3>
+                    </div>
+                    <div class="col-sm-4 text-center p-3 bg-light rounded-3">
+                        <small class="text-muted d-block">Average Duration</small>
+                        <h3 class="fw-bold text-primary mb-0">{{ service.duration_minutes }} Mins</h3>
+                    </div>
+                    <div class="col-sm-4 text-center p-3 bg-light rounded-3">
+                        <small class="text-muted d-block">Department</small>
+                        <h3 class="fw-bold text-info mb-0">{{ service.department.name }}</h3>
+                    </div>
+                </div>
+
+                <h4 class="fw-bold mb-3">About This Dental Procedure</h4>
+                <p class="text-muted leading-relaxed mb-4">{{ service.detailed_description }}</p>
+
+                <div class="d-flex justify-content-between align-items-center pt-4 border-top">
+                    <a href="{% url 'services' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> All Services</a>
+                    <a href="{% url 'book_appointment' %}?service={{ service.id }}" class="btn btn-warning btn-lg fw-bold text-dark px-4 shadow">
+                        Book Appointment For {{ service.name }} <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

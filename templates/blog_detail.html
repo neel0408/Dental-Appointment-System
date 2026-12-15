@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ blog.title }} - SmileDental Blog{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container max-width-800">
+        <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5">
+            <span class="badge bg-primary-subtle text-primary font-monospace fw-bold mb-2">{{ blog.tags }}</span>
+            <h1 class="fw-bold display-6 mb-3">{{ blog.title }}</h1>
+            <div class="d-flex align-items-center gap-3 text-muted small pb-3 mb-4 border-bottom">
+                <span><i class="far fa-user text-primary me-1"></i> By {{ blog.author.get_full_name }}</span>
+                <span><i class="far fa-calendar-alt text-primary me-1"></i> {{ blog.created_at|date:"F j, Y" }}</span>
+            </div>
+            
+            <div class="blog-content leading-relaxed fs-5 text-dark">
+                {{ blog.content|linebreaks }}
+            </div>
+
+            <div class="pt-4 mt-5 border-top d-flex justify-content-between">
+                <a href="{% url 'blog' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Back to Blog List</a>
+                <a href="{% url 'book_appointment' %}" class="btn btn-warning fw-bold text-dark"><i class="fas fa-calendar-check me-1"></i> Book Consultation</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

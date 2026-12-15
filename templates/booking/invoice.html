@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}Receipt & Invoice #{{ payment.invoice_number }} - SmileDental{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <!-- Action Buttons Bar -->
+        <div class="d-flex justify-content-between align-items-center mb-4 max-width-850 mx-auto no-print">
+            <a href="javascript:history.back()" class="btn btn-outline-secondary rounded-pill px-3">
+                <i class="fas fa-arrow-left me-1"></i> Back
+            </a>
+            <div class="d-flex gap-2">
+                <a href="?print=true" target="_blank" class="btn btn-outline-primary rounded-pill px-3 fw-bold">
+                    <i class="fas fa-eye me-1"></i> View Print Receipt
+                </a>
+                <button onclick="window.print()" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                    <i class="fas fa-print me-1"></i> Print / Download Receipt
+                </button>
+            </div>
+        </div>
+
+        <!-- Receipt Card -->
+        <div class="card border-0 shadow-lg p-4 p-md-5 rounded-4 bg-white text-dark max-width-850 mx-auto border-top border-5 border-primary">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="avatar-circle bg-primary text-white rounded-3 p-2 text-center" style="width: 45px; height: 45px;">
+                            <i class="fas fa-tooth fs-3"></i>
+                        </div>
+                        <span class="fs-3 fw-bold text-primary tracking-tight">SmileDental Clinic</span>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        742 Evergreen Terrace, Medical Hub, Suite 400<br>
+                        Phone: +1 (800) 555-SMILE | Email: billing@smiledental.com<br>
+                        GSTIN / Tax ID: 29ABCDE1234F1Z5
+                    </p>
+                </div>
+                <div class="text-end">
+                    <h3 class="fw-bold text-dark mb-1">OFFICIAL RECEIPT</h3>
+                    <div class="font-monospace text-muted small">Invoice #{{ payment.invoice_number }}</div>
+                    {% if payment.status == 'Completed' %}
+                        <span class="badge bg-success-subtle text-success border border-success fw-bold px-3 py-1 mt-2 rounded-pill"><i class="fas fa-check-circle me-1"></i> PAYMENT COMPLETED</span>
+                    {% else %}
+                        <span class="badge bg-warning-subtle text-warning border border-warning fw-bold px-3 py-1 mt-2 rounded-pill">{{ payment.status }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Patient & Dentist Details -->
+            <div class="row mb-4 fs-6 g-3">
+                <div class="col-sm-6">
+                    <div class="p-3 bg-light rounded-3 h-100 border">
+                        <h6 class="fw-bold text-uppercase text-muted small mb-2"><i class="fas fa-user me-1 text-primary"></i> Patient Information</h6>
+                        <h5 class="fw-bold text-dark mb-1">{{ appointment.patient.get_full_name }}</h5>
+                        <p class="text-muted small mb-0">
+                            Email: {{ appointment.patient.email }}<br>
+                            Phone: {{ appointment.patient.phone|default:"N/A" }}<br>
+                            Patient ID: #P-{{ appointment.patient.id }}
+                        </p>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 bg-light rounded-3 h-100 border">
+                        <h6 class="fw-bold text-uppercase text-muted small mb-2"><i class="fas fa-user-md me-1 text-primary"></i> Attending Dentist & Clinic</h6>
+                        <h5 class="fw-bold text-dark mb-1">Dr. {{ appointment.dentist.get_full_name }}</h5>
+                        <p class="text-muted small mb-0">
+                            Department: {{ appointment.service.department.name }}<br>
+                            Room: {{ appointment.dentist.dentist_profile.room_number|default:"Room 101" }}<br>
+                            Appointment ID: #{{ appointment.id }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transaction Information -->
+            <div class="row mb-4 text-dark small">
+                <div class="col-sm-4">
+                    <strong class="text-muted">Issue Date:</strong><br>
+                    <span>{{ payment.created_at|date:"F d, Y - g:i A" }}</span>
+                </div>
+                <div class="col-sm-4">
+                    <strong class="text-muted">Transaction ID:</strong><br>
+                    <span class="font-monospace text-primary fw-bold">{{ payment.transaction_id }}</span>
+                </div>
+                <div class="col-sm-4">
+                    <strong class="text-muted">Payment Method:</strong><br>
+                    <span>{{ payment.payment_method }} {% if payment.razorpay_payment_id %}(Razorpay: {{ payment.razorpay_payment_id }}){% endif %}</span>
+                </div>
+            </div>
+
+            <!-- Itemized Table -->
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Description / Service</th>
+                            <th>Scheduled Date & Time</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <strong class="text-dark">{{ appointment.service.name }}</strong>
+                                <br><small class="text-muted">{{ appointment.service.short_description }}</small>
+                            </td>
+                            <td>{{ appointment.appointment_date }} at {{ appointment.appointment_time|time:"g:i A" }}</td>
+                            <td class="text-end font-monospace fw-bold fs-6">${{ payment.amount }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals -->
+            <div class="row justify-content-end mb-4">
+                <div class="col-md-5 text-end">
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Subtotal:</span> <span class="fw-bold">${{ payment.amount }}</span></div>
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Medical Tax (0%):</span> <span class="fw-bold">$0.00</span></div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between py-1 fs-5 fw-bold text-success"><span>Total Amount Paid:</span> <span>${{ payment.amount }}</span></div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="border-top pt-4 text-center text-muted small">
+                <p class="mb-1 fw-semibold text-dark">Thank you for booking with SmileDental Clinic!</p>
+                <p class="mb-0">This is a computer-generated receipt. No physical signature is required.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% if print_mode %}
+<script>
+window.onload = function() {
+    window.print();
+};
+</script>
+{% endif %}
+{% endblock %}

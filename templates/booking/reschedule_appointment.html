@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reschedule Appointment - SmileDental{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="max-width-800 mx-auto text-center mb-4">
+            <span class="badge bg-warning-subtle text-warning px-3 py-2 rounded-pill fw-bold text-uppercase mb-2">Preserved Payment</span>
+            <h1 class="fw-bold display-6">Reschedule Your Appointment</h1>
+            <p class="text-muted">Select a new available date and time slot for your appointment with Dr. {{ appointment.dentist.get_full_name }}. Your previous payment is completely preserved.</p>
+        </div>
+
+        <div class="card border-0 shadow-lg rounded-4 max-width-800 mx-auto overflow-hidden">
+            <div class="card-body p-4 p-md-5">
+                
+                <div class="alert alert-info rounded-3 mb-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <i class="fas fa-info-circle fa-2x text-primary"></i>
+                        <div>
+                            <strong>Current Appointment Details:</strong><br>
+                            Appt #{{ appointment.id }} — <strong>{{ appointment.service.name }}</strong> with Dr. {{ appointment.dentist.get_full_name }}<br>
+                            Original Scheduled Time: {{ appointment.appointment_date }} at {{ appointment.appointment_time|time:"g:i A" }}<br>
+                            {% if appointment.reschedule_reason %}
+                                <span class="text-danger small">Unavailability Reason: {{ appointment.reschedule_reason }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <form method="POST" action="{% url 'reschedule_appointment' appointment.id %}">
+                    {% csrf_token %}
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold">Select New Date</label>
+                            <input type="date" name="appointment_date" id="id_reschedule_date" class="form-control form-control-lg border-2" min="{% now 'Y-m-d' %}" required>
+                            <input type="hidden" name="appointment_time" id="id_reschedule_time" required>
+                            <div class="form-text small mt-2">Available slots depend on doctor's schedule.</div>
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label fw-bold">Available Open Slots</label>
+                            <div id="reschedule-slots-container" class="p-3 border border-2 rounded-4 bg-light min-height-180 d-flex align-items-center justify-content-center">
+                                <div class="text-center py-4 text-muted">
+                                    <i class="far fa-calendar-check fa-3x text-secondary mb-2 d-block opacity-50"></i>
+                                    Please pick a new date to view open time slots.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a href="{% url 'patient_dashboard' %}" class="btn btn-outline-secondary px-4 fw-semibold rounded-pill">
+                            <i class="fas fa-arrow-left me-2"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary px-5 py-2.5 fw-bold rounded-pill shadow" id="confirm-reschedule-btn">
+                            <i class="fas fa-check-circle me-2"></i> Confirm New Appointment Time
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const dateInput = document.getElementById('id_reschedule_date');
+    const timeInput = document.getElementById('id_reschedule_time');
+    const slotsContainer = document.getElementById('reschedule-slots-container');
+    const dentistId = "{{ appointment.dentist.id }}";
+
+    dateInput.value = new Date().toISOString().split('T')[0];
+
+    function fetchTimeSlots() {
+        if (!dateInput.value) return;
+
+        slotsContainer.innerHTML = `
+            <div class="text-center py-4 text-primary">
+                <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                Checking doctor open slots...
+            </div>`;
+
+        fetch(`/api/get-available-slots/?dentist_id=${dentistId}&date=${dateInput.value}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error || !data.slots || data.slots.length === 0) {
+                    slotsContainer.innerHTML = `<div class="text-danger py-3 text-center">${data.message || 'No available slots found.'}</div>`;
+                    return;
+                }
+
+                let html = '<div class="row g-2 w-100 p-2">';
+                data.slots.forEach(slot => {
+                    const disabled = !slot.is_available ? 'disabled' : '';
+                    const badgeClass = slot.is_available ? 'btn-outline-primary' : 'btn-outline-secondary opacity-50';
+
+                    html += `
+                        <div class="col-6 col-sm-4">
+                            <button type="button" class="btn ${badgeClass} w-100 py-2 font-monospace fw-bold time-slot-btn text-truncate" data-value="${slot.value}" data-display="${slot.display}" ${disabled}>
+                                ${slot.display}
+                            </button>
+                        </div>`;
+                });
+                html += '</div>';
+                slotsContainer.innerHTML = html;
+
+                document.querySelectorAll('.time-slot-btn:not([disabled])').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        document.querySelectorAll('.time-slot-btn').forEach(b => b.classList.remove('btn-primary', 'text-white'));
+                        this.classList.add('btn-primary', 'text-white');
+                        timeInput.value = this.dataset.value;
+                    });
+                });
+            });
+    }
+
+    dateInput.addEventListener('change', fetchTimeSlots);
+    fetchTimeSlots();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Rx Prescription #{{ prescription.id }} - SmileDental{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container max-width-800">
+        <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+            <a href="javascript:history.back()" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Back</a>
+            <button onclick="window.print()" class="btn btn-primary-custom"><i class="fas fa-print me-1"></i> Print Rx</button>
+        </div>
+
+        <div class="card border-0 shadow-lg p-4 p-md-5 rounded-4 bg-white text-dark">
+            <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+                <div>
+                    <h3 class="fw-bold text-primary mb-1"><i class="fas fa-prescription text-primary me-2"></i> Official Dental Prescription</h3>
+                    <p class="text-muted small mb-0">SmileDental Clinic - Specialized Dental Care<br>Doctor: Dr. {{ appointment.dentist.get_full_name }}</p>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-primary fs-6 px-3 py-2">Rx #{{ prescription.id }}</span>
+                    <div class="small text-muted mt-1">Issued: {{ prescription.created_at|date:"M d, Y" }}</div>
+                </div>
+            </div>
+
+            <div class="bg-light p-3 rounded-3 mb-4">
+                <div class="row g-2 small">
+                    <div class="col-sm-6"><strong>Patient Name:</strong> {{ appointment.patient.get_full_name }}</div>
+                    <div class="col-sm-6"><strong>Gender/Age:</strong> {{ appointment.patient.gender|default:"N/A" }}</div>
+                    <div class="col-sm-6"><strong>Procedure:</strong> {{ appointment.service.name }}</div>
+                    <div class="col-sm-6"><strong>Appt Date:</strong> {{ appointment.appointment_date }}</div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <h6 class="fw-bold text-uppercase text-muted small">Diagnosis Findings:</h6>
+                <p class="p-3 bg-white border rounded-3 text-dark">{{ prescription.diagnosis|linebreaks }}</p>
+            </div>
+
+            <div class="mb-4">
+                <h6 class="fw-bold text-uppercase text-muted small">Prescribed Medications:</h6>
+                <div class="p-3 bg-white border rounded-3 text-dark font-monospace leading-relaxed" style="white-space: pre-line;">
+                    {{ prescription.medicines }}
+                </div>
+            </div>
+
+            {% if prescription.advice %}
+            <div class="mb-4">
+                <h6 class="fw-bold text-uppercase text-muted small">Special Instructions & Advice:</h6>
+                <p class="p-3 bg-white border rounded-3 text-dark">{{ prescription.advice|linebreaks }}</p>
+            </div>
+            {% endif %}
+
+            {% if prescription.follow_up_date %}
+            <div class="alert alert-info d-flex align-items-center">
+                <i class="far fa-calendar-alt fa-2x me-3"></i>
+                <div><strong>Recommended Follow-up Visit:</strong> {{ prescription.follow_up_date }}</div>
+            </div>
+            {% endif %}
+
+            <div class="border-top pt-4 mt-5 d-flex justify-content-between align-items-end">
+                <div class="small text-muted">
+                    Digital Seal Verified<br>SmileDental Electronic Health Record System
+                </div>
+                <div class="text-center">
+                    <div class="fw-bold font-monospace text-dark border-bottom border-dark pb-1 px-4 mb-1">Dr. {{ appointment.dentist.get_full_name }}</div>
+                    <small class="text-muted">Doctor's Signature</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

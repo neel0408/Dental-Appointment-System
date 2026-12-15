@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Frequently Asked Questions - SmileDental{% endblock %}
+
+{% block content %}
+<section class="py-5 bg-primary text-white text-center">
+    <div class="container py-3">
+        <h1 class="fw-extrabold display-5">Frequently Asked Questions</h1>
+        <p class="fs-5 opacity-90 max-width-700 mx-auto">Find quick answers regarding dental treatments, appointment bookings, payments, and clinic policies.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container max-width-800">
+        <div class="accordion accordion-flush" id="faqPageAccordion">
+            {% for faq in faqs %}
+                <div class="accordion-item border rounded-3 mb-3 shadow-sm">
+                    <h2 class="accordion-header" id="faqHeading{{ faq.id }}">
+                        <button class="accordion-button collapsed fw-bold text-dark fs-5" type="button" data-bs-toggle="collapse" data-bs-target="#faqCollapse{{ faq.id }}">
+                            <i class="far fa-question-circle text-primary me-2"></i> {{ faq.question }}
+                        </button>
+                    </h2>
+                    <div id="faqCollapse{{ faq.id }}" class="accordion-collapse collapse" data-bs-parent="#faqPageAccordion">
+                        <div class="accordion-body text-muted leading-relaxed">
+                            {{ faq.answer }}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

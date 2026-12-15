@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Our Specialist Dentists - SmileDental{% endblock %}
+
+{% block content %}
+<section class="py-5 bg-primary text-white text-center">
+    <div class="container py-3">
+        <h1 class="fw-extrabold display-5">Meet Our Certified Dental Specialists</h1>
+        <p class="fs-5 opacity-90 max-width-700 mx-auto">Expert dentists with years of clinical experience in Orthodontics, Endodontics, Implants, and Cosmetic Dentistry.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <!-- Filter Bar -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-5">
+            <form method="GET" action="{% url 'dentists' %}" class="row g-3 align-items-center">
+                <div class="col-md-4">
+                    <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search doctor by name or qualification...">
+                </div>
+                <div class="col-md-2">
+                    <select name="dept" class="form-select">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept.id }}" {% if selected_dept == dept.id|slugify %}selected{% endif %}>{{ dept.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <!-- FEATURE 6: Smart Priority Sorting Dropdown -->
+                <div class="col-md-3">
+                    <select name="sort" class="form-select border-primary">
+                        <option value="">Sort Priority (Default)</option>
+                        <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>⭐ Highest Rating</option>
+                        <option value="fee_asc" {% if selected_sort == 'fee_asc' %}selected{% endif %}>🏷️ Lowest Fee</option>
+                        <option value="best_doctor" {% if selected_sort == 'best_doctor' %}selected{% endif %}>🏆 Best Doctor Score</option>
+                        <option value="nearest" {% if selected_sort == 'nearest' %}selected{% endif %}>📍 Nearest Doctor</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary rounded-pill flex-grow-1 fw-bold">Apply Filters</button>
+                    {% if selected_sort or query or selected_dept %}
+                        <a href="{% url 'dentists' %}" class="btn btn-outline-secondary rounded-pill">Reset</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Dentists Grid -->
+        <div class="row g-4">
+            {% for dentist in dentists %}
+                <div class="col-lg-3 col-md-6">
+                    <div class="custom-card dentist-card h-100 shadow-sm border-0 rounded-4 overflow-hidden position-relative">
+                        <!-- Badges -->
+                        <div class="position-absolute top-0 start-0 m-3 d-flex flex-column gap-1 z-2">
+                            {% if dentist.is_currently_unavailable %}
+                                <span class="badge bg-danger shadow-sm fs-7 px-2 py-1"><i class="fas fa-user-slash me-1"></i> UNAVAILABLE / ON LEAVE</span>
+                            {% else %}
+                                <span class="badge bg-success shadow-sm fs-7 px-2 py-1"><i class="fas fa-check-circle me-1"></i> Available Today</span>
+                            {% endif %}
+                            {% if dentist.is_nearest %}
+                                <span class="badge bg-danger shadow-sm"><i class="fas fa-map-marker-alt me-1"></i> Nearest Doctor</span>
+                            {% endif %}
+                            {% if dentist.accepts_emergency %}
+                                <span class="badge bg-info shadow-sm"><i class="fas fa-bolt me-1"></i> Emergency Available</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="dentist-img-wrapper bg-light text-center pt-4 position-relative" style="height: 180px;">
+                            {% if dentist.user.profile_picture %}
+                                <img src="{{ dentist.user.profile_picture.url }}" class="w-100 h-100 object-fit-cover" alt="Dr. {{ dentist.user.get_full_name }}">
+                            {% else %}
+                                <i class="fas fa-user-md fa-7x text-secondary opacity-50 mt-2"></i>
+                            {% endif %}
+                            <div class="rating-badge position-absolute bottom-0 end-0 m-3 badge bg-warning text-dark font-monospace fs-6 shadow">
+                                <i class="fas fa-star me-1"></i>{{ dentist.rating }}
+                            </div>
+                        </div>
+
+                        <div class="p-4 d-flex flex-column flex-grow-1">
+                            <h5 class="fw-bold mb-1">Dr. {{ dentist.user.get_full_name }}</h5>
+                            <p class="text-primary small fw-semibold mb-2">{{ dentist.department.name }}</p>
+                            <p class="text-muted small mb-1"><i class="fas fa-graduation-cap me-1"></i> {{ dentist.qualification }}</p>
+                            <p class="text-muted small mb-2"><i class="fas fa-briefcase me-1"></i> {{ dentist.experience_years }} Years Experience</p>
+
+                            {% if dentist.is_currently_unavailable %}
+                                <div class="bg-danger-subtle text-danger border border-danger p-2 mb-3 rounded-3 small text-center fw-semibold">
+                                    <i class="fas fa-user-slash me-1"></i> On Emergency Leave
+                                    {% if dentist.active_leave %}
+                                        <div class="small fw-normal text-muted mt-1">Until {{ dentist.active_leave.end_datetime|date:"M d, g:i A" }}</div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+
+                            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                                <span class="fw-bold text-success fs-5 font-monospace">Rs. {{ dentist.consultation_fee }}</span>
+                                {% if dentist.is_currently_unavailable %}
+                                    <a href="{% url 'book_appointment' %}?dentist={{ dentist.user.id }}" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold">Check Slots</a>
+                                {% else %}
+                                    <a href="{% url 'book_appointment' %}?dentist={{ dentist.user.id }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">Book Now</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12 text-center py-5">
+                    <i class="fas fa-user-md fa-3x text-muted mb-3"></i>
+                    <h4>No dentists found matching search criteria.</h4>
+                    <a href="{% url 'dentists' %}" class="btn btn-outline-primary mt-2 rounded-pill">View All Dentists</a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

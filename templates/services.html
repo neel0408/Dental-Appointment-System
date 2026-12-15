@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Dental Services & Treatments - SmileDental{% endblock %}
+
+{% block content %}
+<section class="py-5 bg-primary text-white text-center">
+    <div class="container py-3">
+        <h1 class="fw-extrabold display-5">Our Dental Treatments & Services</h1>
+        <p class="fs-5 opacity-90 max-width-700 mx-auto">Explore high-quality cosmetic, preventative, and restorative dental procedures delivered by certified specialists.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <!-- Search & Filter Bar -->
+        <div class="card border-0 shadow-sm rounded-4 p-3 mb-5">
+            <form method="GET" action="{% url 'services' %}" class="row g-3 align-items-center">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search dental procedure (e.g. Whitening, Root Canal, Braces)...">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <select name="dept" class="form-select">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept.slug }}" {% if selected_dept == dept.slug %}selected{% endif %}>{{ dept.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary-custom w-100 fw-bold">Filter</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Services Grid -->
+        <div class="row g-4">
+            {% for service in services %}
+                <div class="col-lg-4 col-md-6">
+                    <div class="custom-card service-card h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="service-icon"><i class="{{ service.icon_class }}"></i></div>
+                            <span class="badge bg-info-subtle text-info fw-bold fs-6">${{ service.price }}</span>
+                        </div>
+                        <h4 class="fw-bold mb-2">{{ service.name }}</h4>
+                        <p class="text-muted small mb-3 flex-grow-1">{{ service.short_description }}</p>
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <span class="small text-muted"><i class="far fa-clock me-1"></i> {{ service.duration_minutes }} Mins</span>
+                            <div>
+                                <a href="{% url 'service_detail' service.id %}" class="btn btn-sm btn-outline-secondary me-1">Details</a>
+                                <a href="{% url 'book_appointment' %}?service={{ service.id }}" class="btn btn-sm btn-primary-custom fw-semibold">Book Now</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12 text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h4>No dental services found matching your criteria.</h4>
+                    <a href="{% url 'services' %}" class="btn btn-outline-primary mt-2">Reset Filters</a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
